@@ -530,4 +530,638 @@
     .close-x {
       background: var(--surface-2); color: var(--ink); border: none;
       width: 32px; height: 32px; border-radius: 999px;
-      font-size: 15px; font-weight: 700; cur
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      transition: transform 0.16s var(--ease-spring);
+    }
+    .close-x:active { transform: scale(0.92); }
+
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block; font-size: 12px; font-weight: 600;
+      color: var(--muted); margin-bottom: 5px;
+    }
+    .field input[type="text"],
+    .field textarea,
+    .field select {
+      width: 100%; border: 1px solid var(--line);
+      background: var(--surface-2); border-radius: 12px;
+      padding: 10px 12px; font-size: 14px; color: var(--ink);
+      font-family: inherit; outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .field input:focus, .field textarea:focus, .field select:focus {
+      border-color: var(--ink); background: var(--surface);
+    }
+    .field textarea { min-height: 78px; resize: vertical; }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .two-col { grid-template-columns: 1fr; } }
+
+    .save-submit {
+      width: 100%; background: var(--ink); color: #fff; border: none;
+      border-radius: 14px; padding: 12px; font-size: 14px; font-weight: 700;
+      cursor: pointer; margin-top: 6px;
+      transition: transform 0.16s var(--ease-spring);
+    }
+    .save-submit:active { transform: scale(0.98); }
+
+    /* Viewer */
+    .viewer-modal {
+      width: 100%; max-width: 820px; max-height: 90vh;
+      background: var(--surface); border-radius: 26px; overflow: hidden;
+      display: flex; flex-direction: column;
+      box-shadow: var(--shadow-float);
+      animation: modalPop 0.26s var(--ease-spring);
+    }
+    .viewer-top {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px; border-bottom: 1px solid var(--line);
+    }
+    .viewer-title {
+      font-size: 15px; font-weight: 700;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%;
+    }
+    .viewer-body {
+      flex: 1; overflow: auto; background: #0d0f14;
+      display: flex; align-items: center; justify-content: center; min-height: 320px;
+    }
+    .viewer-body img, .viewer-body video {
+      max-width: 100%; max-height: 70vh; display: block;
+    }
+    .viewer-footer {
+      padding: 14px 18px; border-top: 1px solid var(--line);
+      font-size: 13px; color: var(--muted);
+    }
+
+    /* Settings */
+    .settings-list { display: flex; flex-direction: column; gap: 6px; }
+    .settings-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 16px; background: var(--surface-2);
+      border-radius: 14px; cursor: pointer;
+      transition: background 0.15s;
+    }
+    .settings-item:hover { background: color-mix(in srgb, var(--surface-2) 80%, var(--ink)); }
+    .settings-item .label { font-size: 14px; font-weight: 600; }
+    .settings-item .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .toggle {
+      width: 46px; height: 28px; border-radius: 999px;
+      background: var(--line); position: relative; transition: background 0.2s;
+    }
+    .toggle.on { background: var(--accent); }
+    .toggle::after {
+      content: ''; position: absolute; top: 3px; left: 3px;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: #fff; transition: transform 0.2s var(--ease-spring);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    .toggle.on::after { transform: translateX(18px); }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+      background: var(--ink); color: #fff;
+      padding: 10px 18px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; z-index: 100;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+    }
+    .toast.show { opacity: 1; animation: toastIn 0.3s var(--ease-spring); }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- LOADING -->
+  <div class="loader" id="loader">
+    <div class="loader-logo">RECALL</div>
+    <div class="loader-footer">Emery Studios</div>
+  </div>
+
+  <!-- ONBOARDING -->
+  <div class="onboard-overlay" id="onboardOverlay">
+    <div class="onboard-card" id="onboardCard"></div>
+  </div>
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">R</div>
+        <div>
+          <div class="brand-title">Recall</div>
+          <div class="brand-sub">Cross-App Memory Engine</div>
+        </div>
+      </div>
+                                     
+      div class="right-controls">
+        <button class="icon-btn" id="themeToggle" title="Toggle theme">◐</button>
+        <button class="icon-btn" id="settingsBtn" title="Settings">⚙</button>
+        <button class="account-pill" id="accountPill">
+          <span class="sync-dot"></span>
+          <span id="accountName">Local</span>
+        </button>
+        <div class="quota-chip">
+          <span><b id="memoryCount">0</b> memories</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input type="search" class="search-input" id="searchInput" placeholder="Search memories, tags, notes…" autocomplete="off" />
+      <button class="clear-btn" id="clearSearch">Clear</button>
+    </div>
+
+    <div class="pills" id="filterPills">
+      <button class="pill active" data-filter="all">All</button>
+      <button class="pill" data-filter="favorites">★ Favorites</button>
+      <button class="pill" data-filter="video">Video</button>
+      <button class="pill" data-filter="audio">Audio</button>
+      <button class="pill" data-filter="image">Image</button>
+      <button class="pill" data-filter="webpage">Webpage</button>
+      <button class="pill" data-filter="note">Note</button>
+    </div>
+
+    <div class="tags-row" id="tagsRow"></div>
+
+    <div class="status-toast">
+      <span id="statusText">Showing all memories</span>
+      <span id="resultCount"></span>
+    </div>
+
+    <div class="feed" id="feed"></div>
+  </main>
+
+  <!-- DOCK -->
+  <div class="dock-wrap">
+    <div class="dock">
+      <span class="dock-label">Capture</span>
+      <button class="dock-btn" id="btnQuickNote">Note</button>
+      <button class="dock-btn" id="btnAddMemory">Memory</button>
+      <button class="dock-btn primary" id="btnNewCapture">+ New</button>
+    </div>
+  </div>
+
+  <!-- COMPOSER -->
+  <div class="sheet-backdrop" id="composerBackdrop">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="composerTitle">New Memory</h2>
+        <button class="close-x" id="closeComposer">✕</button>
+      </div>
+      <form id="composerForm">
+        <input type="hidden" id="editId" />
+        <div class="field">
+          <label>Title</label>
+          <input type="text" id="memTitle" placeholder="What is this about?" required />
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label>Type</label>
+            <select id="memType">
+              <option value="note">Note</option>
+              <option value="video">Video</option>
+              <option value="audio">Audio</option>
+              <option value="image">Image</option>
+              <option value="webpage">Webpage</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Source App</label>
+            <input type="text" id="memSource" placeholder="YouTube, Safari, Notes…" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Tags (comma separated)</label>
+          <input type="text" id="memTags" placeholder="ai, productivity, design…" />
+        </div>
+        <div class="field">
+          <label>Summary</label>
+          <textarea id="memSummary" placeholder="Short description…"></textarea>
+        </div>
+        <div class="field">
+          <label>Your Notes</label>
+          <textarea id="memNotes" placeholder="Personal notes, timestamps…"></textarea>
+        </div>
+        <div class="field">
+          <label>Media URL (optional)</label>
+          <input type="text" id="memMedia" placeholder="https://…" />
+        </div>
+        <div class="field">
+          <label>Timestamp</label>
+          <input type="text" id="memTimestamp" placeholder="e.g. 12:34" />
+        </div>
+        <button type="submit" class="save-submit" id="saveBtn">Save Memory</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="sheet-backdrop" id="settingsBackdrop">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 class="sheet-title">Settings</h2>
+        <button class="close-x" id="closeSettings">✕</button>
+      </div>
+      <div class="settings-list">
+        <div class="settings-item" id="themeSetting">
+          <div>
+            <div class="label">Dark Mode</div>
+            <div class="sub">Follow system or force dark</div>
+          </div>
+          <div class="toggle" id="themeSwitch"></div>
+        </div>
+        <div class="settings-item" id="exportBtn">
+          <div>
+            <div class="label">Export Memories</div>
+            <div class="sub">Download as JSON</div>
+          </div>
+          <span>↓</span>
+        </div>
+        <div class="settings-item" id="clearDataBtn">
+          <div>
+            <div class="label">Clear All Data</div>
+            <div class="sub">Reset everything</div>
+          </div>
+          <span style="color:var(--accent)">✕</span>
+        </div>
+        <div class="settings-item" id="installBtn">
+          <div>
+            <div class="label">Install App</div>
+            <div class="sub">Add to Home Screen / Desktop</div>
+          </div>
+          <span>↗</span>
+        </div>
+        <div class="settings-item" style="cursor:default">
+          <div>
+            <div class="label">About</div>
+            <div class="sub">Recall · Emery Studios · v1.0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEWER -->
+  <div class="viewer-backdrop" id="viewerBackdrop">
+    <div class="viewer-modal">
+      <div class="viewer-top">
+        <div class="viewer-title" id="viewerTitle">Memory</div>
+        <button class="close-x" id="closeViewer">✕</button>
+      </div>
+      <div class="viewer-body" id="viewerBody"></div>
+      <div class="viewer-footer" id="viewerFooter"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'recall_memories_v2';
+    const THEME_KEY = 'recall_theme';
+    const ONBOARD_KEY = 'recall_onboarded';
+
+    let memories = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || getSeedData();
+    let currentFilter = 'all';
+    let currentTag = null;
+    let searchQuery = '';
+    let onboardStep = 0;
+    let selectedProvider = 'local';
+    let editingId = null;
+
+    // Theme
+    function applyTheme(theme) {
+      const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.classList.toggle('dark', isDark);
+      document.getElementById('themeColor').content = isDark ? '#0c0c0e' : '#f5f5f7';
+      document.getElementById('themeSwitch').classList.toggle('on', isDark);
+      localStorage.setItem(THEME_KEY, theme);
+    }
+
+    const savedTheme = localStorage.getItem(THEME_KEY) || 'system';
+    applyTheme(savedTheme);
+
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if (localStorage.getItem(THEME_KEY) === 'system') applyTheme('system');
+    });
+
+    function getSeedData() {
+      return [
+        {
+          id: crypto.randomUUID(), type: 'video', title: 'How Neural Networks Actually Learn',
+          summary: 'Clear visual explanation of backpropagation and gradient descent.',
+          notes: 'Key moment at 8:42 — the error landscape visualization is gold.',
+          source: 'YouTube', media: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800&q=80',
+          timestamp: '8:42', tags: ['ai', 'learning'], favorite: true,
+          created: Date.now() - 1000*60*60*4, match: 98
+        },
+        {
+          id: crypto.randomUUID(), type: 'webpage', title: 'The Art of Deep Work (Cal Newport)',
+          summary: 'Strategies for focused, distraction-free productivity.',
+          notes: 'Chapter 3 — “Ritualize” is the most actionable part.',
+          source: 'Safari', media: '', timestamp: '', tags: ['productivity', 'focus'], favorite: false,
+          created: Date.now() - 1000*60*60*26, match: 94
+        },
+        {
+          id: crypto.randomUUID(), type: 'audio', title: 'Lex Fridman – Ilya Sutskever',
+          summary: 'Deep conversation on AGI timelines and alignment.',
+          notes: '1:12:30 — systems that can understand causality.',
+          source: 'Spotify', media: '', timestamp: '1:12:30', tags: ['ai', 'podcast'], favorite: true,
+          created: Date.now() - 1000*60*60*50, match: 91
+        },
+        {
+          id: crypto.randomUUID(), type: 'image', title: 'System Design – Rate Limiter',
+          summary: 'Hand-drawn architecture of a distributed rate limiter.',
+          notes: 'Implement token bucket variant next week.',
+          source: 'Photos', media: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&q=80',
+          timestamp: '', tags: ['engineering', 'system-design'], favorite: false,
+          created: Date.now() - 1000*60*60*72, match: 87
+        },
+        {
+          id: crypto.randomUUID(), type: 'note', title: 'Product Sync – Q1 Roadmap',
+          summary: 'Discussed memory ranking and privacy constraints.',
+          notes: '• Ship local-first sync by Dec 15\n• Add semantic search',
+          source: 'Notes', media: '', timestamp: '', tags: ['product', 'planning'], favorite: false,
+          created: Date.now() - 1000*60*60*5, match: 82
+        },
+        {
+          id: crypto.randomUUID(), type: 'video', title: 'Building a Second Brain – Tiago Forte',
+          summary: 'PARA method + progressive summarization.',
+          notes: 'Intermediate packets concept is exactly what Recall enables.',
+          source: 'YouTube', media: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&q=80',
+          timestamp: '22:15', tags: ['productivity', 'pkm'], favorite: false,
+          created: Date.now() - 1000*60*60*120, match: 89
+        }
+      ];
+    }
+
+    function saveMemories() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(memories));
+      updateCounts();
+      renderTags();
+    }
+
+    function updateCounts() {
+      document.getElementById('memoryCount').textContent = memories.length;
+    }
+
+    function getAllTags() {
+      const set = new Set();
+      memories.forEach(m => (m.tags || []).forEach(t => set.add(t.toLowerCase())));
+      return [...set].sort();
+    }
+
+    function renderTags() {
+      const row = document.getElementById('tagsRow');
+      const tags = getAllTags();
+      if (!tags.length) { row.innerHTML = ''; return; }
+      row.innerHTML = tags.map(t =>
+        `<button class="tag-filter \( {currentTag === t ? 'active' : ''}" data-tag=" \){t}">#${t}</button>`
+      ).join('');
+    }
+
+    function renderFeed() {
+      const feed = document.getElementById('feed');
+      let filtered = memories.filter(m => {
+        if (currentFilter === 'favorites' && !m.favorite) return false;
+        if (currentFilter !== 'all' && currentFilter !== 'favorites' && m.type !== currentFilter) return false;
+        if (currentTag && !(m.tags || []).map(t => t.toLowerCase()).includes(currentTag)) return false;
+        if (!searchQuery) return true;
+        const q = searchQuery.toLowerCase();
+        return (
+          m.title.toLowerCase().includes(q) ||
+          (m.summary || '').toLowerCase().includes(q) ||
+          (m.notes || '').toLowerCase().includes(q) ||
+          (m.source || '').toLowerCase().includes(q) ||
+          (m.tags || []).some(t => t.toLowerCase().includes(q))
+        );
+      });
+
+         // Favorites first, then newest
+      filtered.sort((a, b) => {
+        if (a.favorite && !b.favorite) return -1;
+        if (!a.favorite && b.favorite) return 1;
+        return b.created - a.created;
+      });
+
+      document.getElementById('resultCount').textContent =
+        filtered.length === memories.length ? '' : `\( {filtered.length} result \){filtered.length !== 1 ? 's' : ''}`;
+
+      document.getElementById('statusText').textContent =
+        currentFilter === 'all' && !searchQuery && !currentTag
+          ? 'Showing all memories'
+          : `Filtered\( {currentTag ? ` · # \){currentTag}` : ''}`;
+
+      if (filtered.length === 0) {
+        feed.innerHTML = `
+          <div class="empty-state">
+            <h3>No memories found</h3>
+            <p>Try a different filter, tag, or search term.</p>
+            <button class="btn-primary-lg" style="max-width:200px;margin:0 auto" onclick="openComposer()">+ Capture Memory</button>
+          </div>`;
+        return;
+      }
+
+      feed.innerHTML = filtered.map((m, i) => {
+        const typeLabel = m.type.charAt(0).toUpperCase() + m.type.slice(1);
+        const timeAgo = formatTimeAgo(m.created);
+        const tagsHtml = (m.tags || []).length
+          ? `<div class="card-tags">\( {m.tags.map(t => `<span class="card-tag"># \){escapeHtml(t)}</span>`).join('')}</div>`
+          : '';
+        const notesHtml = m.notes ? `<div class="note-box">${escapeHtml(m.notes).replace(/\n/g, '<br>')}</div>` : '';
+        const mediaHtml = m.media && (m.type === 'image' || m.type === 'video')
+          ? `<div class="media-frame"><img class="media-preview" src="\( {m.media}" alt="" loading="lazy" onclick="openViewer(' \){m.id}')" /></div>`
+          : '';
+        const tsHtml = m.timestamp ? `<span class="ts">${escapeHtml(m.timestamp)}</span>` : '';
+
+        return `
+          <article class="card \( {m.favorite ? 'favorite' : ''}" style="animation-delay: \){i * 40}ms">
+            <div class="card-meta">
+              <span class="tag tag-\( {m.type}"> \){typeLabel}</span>
+              <span class="match-badge">${m.match || 90}% match</span>
+            </div>
+            <h3 class="card-title">${escapeHtml(m.title)}</h3>
+            <p class="card-summary">${escapeHtml(m.summary || '')}</p>
+            ${tagsHtml}
+            ${notesHtml}
+            ${mediaHtml}
+            <div class="card-footer">
+              <div>\( {tsHtml}<span> \){escapeHtml(m.source || 'Unknown')} · ${timeAgo}</span></div>
+              <div class="card-actions">
+                <button class="action-btn fav \( {m.favorite ? 'active' : ''}" onclick="toggleFavorite(' \){m.id}')">${m.favorite ? '★' : '☆'}</button>
+                <button class="action-btn" onclick="editMemory('${m.id}')">Edit</button>
+                <button class="action-btn" onclick="deleteMemory('${m.id}')">Delete</button>
+                <button class="open-in-app-btn" onclick="openViewer('${m.id}')">Open →</button>
+              </div>
+            </div>
+          </article>`;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function formatTimeAgo(ts) {
+      const diff = Date.now() - ts;
+      const mins = Math.floor(diff / 60000);
+      if (mins < 60) return `${mins}m ago`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return `${hrs}h ago`;
+      return `${Math.floor(hrs / 24)}d ago`;
+    }
+
+    // Filters
+    document.getElementById('filterPills').addEventListener('click', e => {
+      const btn = e.target.closest('.pill');
+      if (!btn) return;
+      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.dataset.filter;
+      currentTag = null;
+      document.querySelectorAll('.tag-filter').forEach(t => t.classList.remove('active'));
+      renderFeed();
+    });
+
+    document.getElementById('tagsRow').addEventListener('click', e => {
+      const btn = e.target.closest('.tag-filter');
+      if (!btn) return;
+      const tag = btn.dataset.tag;
+      if (currentTag === tag) {
+        currentTag = null;
+        btn.classList.remove('active');
+      } else {
+        currentTag = tag;
+        document.querySelectorAll('.tag-filter').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+      }
+      renderFeed();
+    });
+
+    // Search
+    const searchInput = document.getElementById('searchInput');
+    const clearBtn = document.getElementById('clearSearch');
+    searchInput.addEventListener('input', () => {
+      searchQuery = searchInput.value.trim();
+      clearBtn.classList.toggle('visible', searchQuery.length > 0);
+      renderFeed();
+    });
+    clearBtn.addEventListener('click', () => {
+      searchInput.value = ''; searchQuery = '';
+      clearBtn.classList.remove('visible');
+      renderFeed(); searchInput.focus();
+    });
+
+    // Composer
+    const composerBackdrop = document.getElementById('composerBackdrop');
+    function openComposer(prefill = {}) {
+      editingId = prefill.id || null;
+      document.getElementById('composerTitle').textContent = editingId ? 'Edit Memory' : 'New Memory';
+      document.getElementById('saveBtn').textContent = editingId ? 'Update Memory' : 'Save Memory';
+      document.getElementById('editId').value = editingId || '';
+      document.getElementById('memTitle').value = prefill.title || '';
+      document.getElementById('memType').value = prefill.type || 'note';
+      document.getElementById('memSource').value = prefill.source || '';
+      document.getElementById('memTags').value = (prefill.tags || []).join(', ');
+      document.getElementById('memSummary').value = prefill.summary || '';
+      document.getElementById('memNotes').value = prefill.notes || '';
+      document.getElementById('memMedia').value = prefill.media || '';
+      document.getElementById('memTimestamp').value = prefill.timestamp || '';
+      composerBackdrop.classList.add('open');
+      setTimeout(() => document.getElementById('memTitle').focus(), 80);
+    }
+
+    function closeComposer() {
+      composerBackdrop.classList.remove('open');
+      document.getElementById('composerForm').reset();
+      editingId = null;
+    }
+
+    document.getElementById('closeComposer').addEventListener('click', closeComposer);
+    composerBackdrop.addEventListener('click', e => { if (e.target === composerBackdrop) closeComposer(); });
+
+    document.getElementById('btnNewCapture').addEventListener('click', () => openComposer());
+    document.getElementById('btnAddMemory').addEventListener('click', () => openComposer());
+    document.getElementById('btnQuickNote').addEventListener('click', () => openComposer({ type: 'note', source: 'Notes' }));
+
+    document.getElementById('composerForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const tags = document.getElementById('memTags').value
+        .split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+
+      const data = {
+        type: document.getElementById('memType').value,
+        title: document.getElementById('memTitle').value.trim(),
+        summary: document.getElementById('memSummary').value.trim(),
+        notes: document.getElementById('memNotes').value.trim(),
+        source: document.getElementById('memSource').value.trim() || 'Manual',
+        media: document.getElementById('memMedia').value.trim(),
+        timestamp: document.getElementById('memTimestamp').value.trim(),
+        tags,
+        match: Math.floor(Math.random() * 12) + 88
+      };
+
+      if (editingId) {
+        const idx = memories.findIndex(m => m.id === editingId);
+        if (idx !== -1) {
+          memories[idx] = { ...memories[idx], ...data };
+          showToast('Memory updated');
+        }
+      } else {
+        memories.unshift({
+          id: crypto.randomUUID(),
+          ...data,
+          favorite: false,
+          created: Date.now()
+        });
+        showToast('Memory saved');
+      }
+      saveMemories();
+      renderFeed();
+      closeComposer();
+    });
+
+    function editMemory(id) {
+      const m = memories.find(x => x.id === id);
+      if (m) openComposer(m);
+    }
+
+    function toggleFavorite(id) {
+      const m = memories.find(x => x.id === id);
+      if (m) {
+        m.favorite = !m.favorite;
+        saveMemories();
+        renderFeed();
+        showToast(m.favorite ? 'Added to favorites' : 'Removed from favorites');
+      }
+    }
+
+    function deleteMemory(id) {
+      if (!confirm('Delete this memory permanently?')) return;
+      memories = memories.filter(m => m.id !== id);
+      saveMemories();
+      renderFeed();
+      showToast('Memory deleted');
+    }
+
+    // Viewer
+    function openViewer(id) {
+      const m = memories.find(x => x.id === id);
+      if (!m) return;
+      document.getElementById('viewerTitle').textContent = m.title;
+      const body = document.getElementById('viewerBody');
+      if (m.media && (m.type === 'image' || m.type === 'video')) {
+        body.innerHTML = `<img src="${m.media}" alt="" style="max-width:100%;max-height:70vh;object-fit:contain" />`;
+      } else {
+        body.innerHTML = `
+          <div style="padding:40px;color:#fff;text-align:center;max-width:480px">
+            <div style="font-size:48px;margin-bottom:16px">${{video:'▶',audio:'♫',image:'▣',webpage:'◉',note:'✎'}[m.type]||'•'}</div>
+            <h3 style="font-size:20px;margin-bottom:12px">${escapeHtml(m.title)}</h3>
+            <p style="opacity:0.8;line-height:1.5">${escapeHtml(m.summary || '')}</p>
+          </div>`;
+
